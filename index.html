@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFlow // Premium Weather Dashboard</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="SkyFlow is a modern, responsive, and glassmorphic weather dashboard providing real-time forecasts, maps, and micro-animations.">
+  <meta name="keywords" content="weather, forecast, dashboard, temperature, interactive map, glassmorphism">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Dynamic Animated Weather Background Container -->
+  <div id="weather-background" class="weather-bg-sunny">
+    <div id="weather-effects"></div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="app-container">
+    
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="header-logo">
+        <i class="fa-solid fa-cloud-sun-rain logo-icon"></i>
+        <h1>SkyFlow</h1>
+      </div>
+      
+      <!-- Search Panel -->
+      <div class="search-wrapper">
+        <div class="search-bar">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="search-input" placeholder="Search city, zip code, state..." autocomplete="off">
+          <button id="search-btn" class="icon-btn-text" title="Search"><i class="fa-solid fa-arrow-right"></i></button>
+          <button id="geo-btn" class="icon-btn" title="Use current location"><i class="fa-solid fa-location-crosshairs"></i></button>
+        </div>
+        <!-- Search Autocomplete suggestions -->
+        <ul id="suggestions-list" class="suggestions-dropdown hidden"></ul>
+      </div>
+
+      <!-- Controls Panel -->
+      <div class="header-controls">
+        <!-- Favorites button -->
+        <button id="favorites-toggle-btn" class="control-btn" title="Favorite Cities">
+          <i class="fa-solid fa-heart"></i>
+          <span class="badge" id="fav-count">0</span>
+        </button>
+
+        <!-- Temperature Unit Switch -->
+        <div class="unit-switch" id="unit-toggle">
+          <button class="unit-btn active" data-unit="C">°C</button>
+          <button class="unit-btn" data-unit="F">°F</button>
+        </div>
+
+        <!-- Dark/Light Theme Switch -->
+        <button id="theme-toggle-btn" class="control-btn" title="Toggle Theme">
+          <i class="fa-solid fa-moon theme-icon"></i>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="settings-toggle-btn" class="control-btn" title="API Settings">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- App Body Grid -->
+    <main class="app-body">
+      
+      <!-- Left Column: Current Weather, Highlights, Astronomy -->
+      <section class="left-section">
+        
+        <!-- Severe Alerts Bar -->
+        <div id="alerts-container" class="alerts-container hidden">
+          <div class="alert-banner">
+            <i class="fa-solid fa-triangle-exclamation alert-warning-icon"></i>
+            <div class="alert-content">
+              <h4 id="alert-title">Severe Weather Alert</h4>
+              <p id="alert-desc">Details regarding weather alerts in your location...</p>
+            </div>
+            <button id="close-alert-btn" class="close-alert">&times;</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Greeting & Header Row -->
+        <div class="greeting-row">
+          <div class="greeting-text">
+            <h2 id="greeting-msg">Good Morning ☀️</h2>
+            <p>Here's the weather forecast for <span id="current-location-text">Hyderabad, India</span>.</p>
+          </div>
+          <div class="refresh-status">
+            <span id="last-updated-text">Last updated: Just now</span>
+            <button id="refresh-btn" class="refresh-btn-icon" title="Refresh weather"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </div>
+
+        <!-- Current Weather & Overview Card Grid -->
+        <div class="current-weather-grid">
+          
+          <!-- Current Weather Core Card -->
+          <div class="glass-card current-weather-card">
+            <div class="fav-star-container">
+              <button id="add-to-fav-btn" class="fav-star" title="Add to favorites">
+                <i class="fa-regular fa-heart"></i>
+              </button>
+            </div>
+            <div class="card-header">
+              <span id="card-city-name">Hyderabad</span>, <span id="card-country-name">India</span>
+              <div id="card-local-time" class="local-time">Wednesday, 09:46 AM</div>
+            </div>
+            <div class="weather-temp-row">
+              <img id="card-weather-icon" src="https://cdn.weatherapi.com/weather/64x64/day/113.png" alt="Weather condition icon">
+              <div class="temp-wrapper">
+                <span id="card-temp-value" class="temp-value">31</span>
+                <span id="card-temp-unit" class="temp-unit-symbol">°C</span>
+              </div>
+            </div>
+            <div class="weather-desc" id="card-weather-desc">Sunny</div>
+            <hr class="card-divider">
+            <div class="current-quick-stats">
+              <div class="stat-item">
+                <i class="fa-solid fa-temperature-half"></i>
+                <div class="stat-info">
+                  <span class="label">Feels Like</span>
+                  <span class="value" id="card-feels-like">33°C</span>
+                </div>
+              </div>
+              <div class="stat-item">
+                <i class="fa-solid fa-wind"></i>
+                <div class="stat-info">
+                  <span class="label">Wind Speed</span>
+                  <span class="value" id="card-wind-speed">14 km/h</span>
+                </div>
+              </div>
+              <div class="stat-item">
+                <i class="fa-solid fa-droplet"></i>
+                <div class="stat-info">
+                  <span class="label">Humidity</span>
+                  <span class="value" id="card-humidity">62%</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-share-row">
+              <button id="share-btn" class="share-btn-text"><i class="fa-solid fa-share-nodes"></i> Share Summary</button>
+            </div>
+          </div>
+
+          <!-- Sunrise & Sunset Card -->
+          <div class="glass-card astronomy-card">
+            <div class="card-title">Sunrise & Sunset</div>
+            <div class="astro-visual">
+              <div class="sun-path">
+                <div class="sun-position-line"></div>
+                <i class="fa-solid fa-sun sun-dot"></i>
+              </div>
+            </div>
+            <div class="astro-times">
+              <div class="astro-time-item">
+                <i class="fa-solid fa-circle-arrow-up rise-icon"></i>
+                <div class="time-info">
+                  <span>Sunrise</span>
+                  <strong id="astro-sunrise">05:43 AM</strong>
+                </div>
+              </div>
+              <div class="astro-time-item">
+                <i class="fa-solid fa-circle-arrow-down set-icon"></i>
+                <div class="time-info">
+                  <span>Sunset</span>
+                  <strong id="astro-sunset">06:48 PM</strong>
+                </div>
+              </div>
+            </div>
+            <div class="day-length">
+              <i class="fa-solid fa-hourglass-half"></i>
+              <span>Day Length: <strong id="astro-day-length">13h 05m</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hourly Forecast (24 Hours Scrollable) -->
+        <div class="section-title-row">
+          <h3>Hourly Forecast (24 Hours)</h3>
+          <span class="scroll-instruction"><i class="fa-solid fa-arrows-left-right"></i> Scroll horizontally</span>
+        </div>
+        <div class="hourly-forecast-container" id="hourly-scroll-container">
+          <!-- Dynamically filled with hourly cards -->
+        </div>
+
+        <!-- Weather Highlights Section -->
+        <h3 class="section-title">Today's Highlights</h3>
+        <div class="highlights-grid">
+          
+          <!-- UV Index Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">UV Index</span>
+              <i class="fa-solid fa-sun-plant-wilt header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-uv-value">5</span>
+              <span class="highlight-status" id="hl-uv-status">Moderate</span>
+            </div>
+            <div class="highlight-progress-bar">
+              <div class="progress" id="hl-uv-progress" style="width: 45%;"></div>
+            </div>
+          </div>
+
+          <!-- Wind Details Card -->
+          <div class="glass-card highlight-card wind-card">
+            <div class="highlight-header">
+              <span class="title">Wind Details</span>
+              <i class="fa-solid fa-wind header-icon"></i>
+            </div>
+            <div class="wind-main-layout">
+              <div class="compass-wrapper">
+                <div class="compass">
+                  <div class="direction n">N</div>
+                  <div class="direction e">E</div>
+                  <div class="direction s">S</div>
+                  <div class="direction w">W</div>
+                  <div class="needle" id="compass-needle"></div>
+                </div>
+              </div>
+              <div class="wind-info-list">
+                <div class="wind-info-item">
+                  <span class="label">Speed</span>
+                  <span class="val" id="hl-wind-speed">14 km/h</span>
+                </div>
+                <div class="wind-info-item">
+                  <span class="label">Direction</span>
+                  <span class="val" id="hl-wind-direction">NE (45°)</span>
+                </div>
+                <div class="wind-info-item">
+                  <span class="label">Gust Speed</span>
+                  <span class="val" id="hl-wind-gust">18 km/h</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Humidity Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Humidity</span>
+              <i class="fa-solid fa-droplet header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-humidity-value">62%</span>
+              <span class="highlight-status" id="hl-humidity-status">Normal</span>
+            </div>
+            <div class="highlight-progress-bar">
+              <div class="progress" id="hl-humidity-progress" style="width: 62%;"></div>
+            </div>
+          </div>
+
+          <!-- Visibility Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Visibility</span>
+              <i class="fa-solid fa-eye header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-vis-value">10 km</span>
+              <span class="highlight-status" id="hl-vis-status">Clear view</span>
+            </div>
+            <div class="highlight-progress-bar">
+              <div class="progress" id="hl-vis-progress" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Air Pressure Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Air Pressure</span>
+              <i class="fa-solid fa-gauge header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-press-value">1012 hPa</span>
+              <span class="highlight-status" id="hl-press-status">Normal</span>
+            </div>
+            <div class="highlight-progress-bar">
+              <div class="progress" id="hl-press-progress" style="width: 55%;"></div>
+            </div>
+          </div>
+
+          <!-- Air Quality Index (AQI) Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Air Quality Index</span>
+              <i class="fa-solid fa-mask-face header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-aqi-value">45</span>
+              <span class="highlight-status" id="hl-aqi-status">Good</span>
+            </div>
+            <div class="highlight-progress-bar">
+              <div class="progress" id="hl-aqi-progress" style="width: 15%;"></div>
+            </div>
+          </div>
+
+          <!-- Dew Point Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Dew Point</span>
+              <i class="fa-solid fa-temperature-arrow-down header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-dew-value">18°C</span>
+              <span class="highlight-status">Condensation threshold</span>
+            </div>
+          </div>
+
+          <!-- Cloud Coverage Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Cloud Coverage</span>
+              <i class="fa-solid fa-cloud header-icon"></i>
+            </div>
+            <div class="highlight-main">
+              <span class="highlight-val" id="hl-cloud-value">40%</span>
+              <span class="highlight-status" id="hl-cloud-status">Partly cloudy</span>
+            </div>
+            <div class="highlight-progress-bar">
+              <div class="progress" id="hl-cloud-progress" style="width: 40%;"></div>
+            </div>
+          </div>
+
+          <!-- Rain & Snow details Card -->
+          <div class="glass-card highlight-card">
+            <div class="highlight-header">
+              <span class="title">Rain & Snow Information</span>
+              <i class="fa-solid fa-cloud-showers-water header-icon"></i>
+            </div>
+            <div class="rain-snow-list">
+              <div class="rain-snow-item">
+                <span class="label">Rain Probability</span>
+                <span class="val" id="hl-rain-prob">20%</span>
+              </div>
+              <div class="rain-snow-item">
+                <span class="label">Rain Volume</span>
+                <span class="val" id="hl-rain-vol">0 mm</span>
+              </div>
+              <div class="rain-snow-item">
+                <span class="label">Snowfall</span>
+                <span class="val" id="hl-snow-vol">0 cm</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- Right Column: 7-Day Forecast & Interactive Weather Map -->
+      <section class="right-section">
+        
+        <!-- 7-Day Forecast Card -->
+        <div class="glass-card forecast-7day-card">
+          <div class="card-header-row">
+            <h3>7-Day Forecast</h3>
+            <i class="fa-solid fa-calendar-days header-icon"></i>
+          </div>
+          <div class="forecast-list" id="forecast-7day-list">
+            <!-- Dynamically populated with forecast items -->
+          </div>
+        </div>
+
+        <!-- Interactive Map Card -->
+        <div class="glass-card weather-map-card">
+          <div class="map-header">
+            <h3>Interactive Weather Map</h3>
+            <div class="map-controls" id="map-layer-selector">
+              <button class="map-control-btn active" data-layer="temp">Temp</button>
+              <button class="map-control-btn" data-layer="rain">Rain</button>
+              <button class="map-control-btn" data-layer="wind">Wind</button>
+              <button class="map-control-btn" data-layer="clouds">Clouds</button>
+            </div>
+          </div>
+          <div id="weather-map-container" class="map-container">
+            <!-- Leaflet map mounted here -->
+          </div>
+        </div>
+
+        <!-- Recent Searches List Card -->
+        <div class="glass-card recent-searches-card">
+          <div class="card-header-row">
+            <h3>Recent Searches</h3>
+            <button id="clear-recent-btn" class="clear-btn-text">Clear</button>
+          </div>
+          <div class="recent-list-container" id="recent-searches-list">
+            <!-- Dynamically filled with buttons -->
+            <div class="no-recent-text" id="no-recent-msg">No recent searches yet.</div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 SkyFlow. Created for Python-FSD. Powered by open APIs.</p>
+    </footer>
+
+  </div>
+
+  <!-- Loading Animation Overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner-container">
+      <div class="spinner"></div>
+      <p>Fetching weather data...</p>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h2>Settings & APIs</h2>
+        <button id="close-settings-btn" class="close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- API Selection group -->
+        <div class="setting-group">
+          <label for="api-type-select">Weather Provider</label>
+          <select id="api-type-select">
+            <option value="mock">Realistic Mock Mode (No Key Needed)</option>
+            <option value="weatherapi">WeatherAPI.com</option>
+            <option value="openweathermap">OpenWeatherMap API</option>
+          </select>
+          <span class="help-text">Use Mock Mode to instantly test the UI without copy-pasting API keys.</span>
+        </div>
+
+        <!-- API Key input: WeatherAPI -->
+        <div class="setting-group key-group" id="weatherapi-key-group">
+          <label for="weatherapi-key-input">WeatherAPI.com Key</label>
+          <input type="password" id="weatherapi-key-input" placeholder="Paste your API key here...">
+          <span class="help-text">Get a free key from <a href="https://www.weatherapi.com/" target="_blank">weatherapi.com</a>.</span>
+        </div>
+
+        <!-- API Key input: OpenWeatherMap -->
+        <div class="setting-group key-group hidden" id="openweathermap-key-group">
+          <label for="openweather-key-input">OpenWeatherMap Key</label>
+          <input type="password" id="openweather-key-input" placeholder="Paste your OWM API key here...">
+          <span class="help-text">Get a free key from <a href="https://openweathermap.org/" target="_blank">openweathermap.org</a>.</span>
+        </div>
+
+        <!-- Confirm buttons -->
+        <div class="modal-footer">
+          <button id="save-settings-btn" class="save-settings-btn">Save Changes</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Favorites Modal/Sidebar -->
+  <div id="favorites-sidebar" class="sidebar-overlay hidden">
+    <div class="sidebar-content glass-card">
+      <div class="sidebar-header">
+        <h2>Favorite Cities</h2>
+        <button id="close-favorites-btn" class="close-sidebar-btn">&times;</button>
+      </div>
+      <div class="sidebar-body">
+        <ul id="favorites-list" class="favorites-list">
+          <!-- Dynamically filled favorites -->
+        </ul>
+        <div class="no-favorites-text" id="no-favorites-msg">You have no favorite cities added yet. Click the heart icon on any city to bookmark it.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Leaflet Map Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Weather Service API -->
+  <script src="api/weather.js"></script>
+  <!-- Main Logic -->
+  <script src="script.js"></script>
+</body>
+</html>
